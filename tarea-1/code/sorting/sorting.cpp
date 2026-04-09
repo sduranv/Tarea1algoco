@@ -21,7 +21,6 @@ namespace fs = std::filesystem;
 // Declaraciones de las funciones implementadas en los otros archivos
 void mergeSort(int arr[], int left, int right);
 void quickSort(int arr[], int low, int high);
-void selectionSort(int arr[], int n);
 
 // Tiempo límite para cada ejecución (20 minutos)
 constexpr int TIMEOUT_SEC = 1200;
@@ -31,7 +30,6 @@ const fs::path measurements_dir = "data/measurements";
 const fs::path output_dir = "data/array_output";
 const fs::path merge_sort_dir = output_dir / "merge_sort";
 const fs::path quick_sort_dir = output_dir / "quick_sort";
-const fs::path selection_sort_dir = output_dir / "selection_sort";
 const fs::path std_sort_dir = output_dir / "std_sort";
 
 // Estructura para almacenar el resultado de la ejecución
@@ -237,48 +235,6 @@ void runQuickSortTests(const fs::path& input_dir) {
     cout << "Resultados guardados en " << csvPath << "\n";
 }
 
-// Prueba de SelectionSort
-void runSelectionSortTests(const fs::path& input_dir) {
-    fs::path csvPath = measurements_dir / "selection_sort_results.csv";
-    ofstream csv(csvPath);
-    if (!csv.is_open()) {
-        cerr << "No se pudo abrir " << csvPath << " para escribir los resultados.\n";
-        return;
-    }
-    csv << "Filename,N,TimeMicrosec,MemoryDeltaKB\n";
-    
-    for (const auto& entry : fs::directory_iterator(input_dir)) {
-        if (!(entry.is_regular_file() && entry.path().extension() == ".txt"))
-            continue;
-        fs::path filepath = entry.path();
-        vector<int> originalData = readArrayFromFile(filepath);
-        int N = originalData.size();
-        if (N == 0) {
-            cout << "Archivo vacío: " << filepath.filename() << "\n";
-            continue;
-        }
-        
-        vector<int> dataSelection = originalData;
-        cout << "Procesando SelectionSort para " << filepath.filename() << " (N=" << N << ")... ";
-        
-        SortResult result = runSortWithFork([data = move(dataSelection), N, filepath]() mutable {
-            selectionSort(data.data(), N);
-            fs::path output_path = selection_sort_dir / filepath.filename();
-            saveArrayToFile(data, output_path);
-        });
-        
-        if (!result.completed) {
-            cout << "Timed out.\n";
-            csv << filepath.filename() << "," << N << ",TIMEOUT,TIMEOUT\n";
-        } else {
-            cout << "Tiempo: " << result.duration << " us, Memoria delta: " << result.memory << " KB\n";
-            csv << filepath.filename() << "," << N << "," << result.duration << "," << result.memory << "\n";
-        }
-    }
-    csv.close();
-    cout << "Resultados guardados en " << csvPath << "\n";
-}
-
 // Prueba de std::sort
 void runStdSortTests(const fs::path& input_dir) {
     fs::path csvPath = measurements_dir / "std_sort_results.csv";
@@ -334,7 +290,6 @@ int main() {
     fs::create_directories(measurements_dir);
     fs::create_directories(merge_sort_dir);
     fs::create_directories(quick_sort_dir);
-    fs::create_directories(selection_sort_dir);
     fs::create_directories(std_sort_dir);
     
     cout << "Ejecutando pruebas para Merge Sort...\n";
@@ -342,9 +297,6 @@ int main() {
     
     cout << "\nEjecutando pruebas para Quick Sort (optimizado)...\n";
     runQuickSortTests(input_dir);
-    
-    cout << "\nEjecutando pruebas para Selection Sort (optimizado)...\n";
-    runSelectionSortTests(input_dir);
     
     cout << "\nEjecutando pruebas para std::sort...\n";
     runStdSortTests(input_dir);

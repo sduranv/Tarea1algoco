@@ -38,6 +38,14 @@ for csv_file, alg_name in algorithm_files.items():
 
     try:
         df = pd.read_csv(csv_path)
+
+        # Filtrar para incluir solo los tamaños de N especificados
+        allowed_array_sizes = [10, 1000, 100000, 10000000]
+        df = df[df['N'].isin(allowed_array_sizes)]
+        if df.empty:
+            print(f"No se encontraron datos para los tamaños especificados en {csv_path}. Omitiendo.")
+            continue
+
         # Convertir las columnas a numéricas
         df["N"] = pd.to_numeric(df["N"], errors="coerce")
         
